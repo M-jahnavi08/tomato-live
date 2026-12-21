@@ -1,7 +1,7 @@
 import os
 from fastapi import Depends, FastAPI
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException
 from auth import make_token, require
@@ -30,6 +30,10 @@ class Actors(BaseModel):
     customers: int = Field(ge=0, le=500)
     near: Point
     rider_capacity: int = Field(2, ge=1, le=10)
+
+@app.get("/", include_in_schema=False)
+def home():
+    return RedirectResponse("/docs")
 
 @app.get("/health")
 def health():
