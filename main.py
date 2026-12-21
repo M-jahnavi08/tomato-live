@@ -1,7 +1,59 @@
-from fastapi import FastAPI
+import os
+from fastapi import Depends, FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+from starlette.exceptions import HTTPException
+from auth import make_token, require
+from db import connect
 
-app = FastAPI()
+app = FastAPI(title="Tomato Live")
+
+def error(status, message):
+    return JSONResponse({"error": {"code": status, "message": message}}, status_code=status)
+
+@app.exception_handler(HTTPException)
+def http_error(request, exc):
+    return error(exc.status_code, exc.detail)
+
+@app.exception_handler(RequestValidationError)
+def input_error(request, exc):
+    return error(422, "Invalid input")
+
+class Point(BaseModel):
+    lat: float = Field(ge=-90, le=90)
+    lng: float = Field(ge=-180, le=180)
+
+class Actors(BaseModel):
+    riders: int = Field(ge=0, le=200)
+    restaurants: int = Field(ge=0, le=200)
+    customers: int = Field(ge=0, le=500)
+    near: Point
+    rider_capacity: int = Field(2, ge=1, le=10)
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+@app.post("/api/eval/actors")
+def create_actors(body: Actors):
+    if os.getenv("EVAL_MODE") != "true":
+        raise HTTPException(404, "Not found")
+    result = {}
+    with connect() as conn:
+        for role in ["rider", "restaurant", "customer"]:
+            people = []
+            for _ in range(getattr(body, role + "s")):
+                user_id = conn.execute(
+                    "INSERT INTO users (role, capacity) VALUES (%s, %s) RETURNING id",
+                    (role, body.rider_capacity)).fetchone()[0]
+                person = {"id": user_id, "token": make_token(user_id, role)}
+                if role == "rider":
+                    person["capacity"] = body.rider_capacity
+                people.append(person)
+            result[role + "s"] = people
+    return result
+
+@app.get("/api/me")
+def me(user=Depends(require("customer", "restaurant", "rider", "admin"))):
+    return user
