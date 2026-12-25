@@ -6,8 +6,11 @@ from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException
 from auth import make_token, require
 from db import connect
+from orders import router as orders_router
 
 app = FastAPI(title="Tomato Live")
+
+app.include_router(orders_router)
 
 def error(status, message):
     return JSONResponse({"error": {"code": status, "message": message}}, status_code=status)
