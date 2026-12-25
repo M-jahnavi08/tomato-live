@@ -8,11 +8,20 @@ from auth import make_token, require
 from db import connect
 from orders import router as orders_router
 from payments import router as payments_router
+from contextlib import asynccontextmanager
+import dispatch
+from riders import router as riders_router
 
-app = FastAPI(title="Tomato Live")
+@asynccontextmanager
+async def lifespan(app):
+    dispatch.start()
+    yield
+
+app = FastAPI(title="Tomato Live", lifespan=lifespan)
 
 app.include_router(orders_router)
 app.include_router(payments_router)
+app.include_router(riders_router)
 
 def error(status, message):
     return JSONResponse({"error": {"code": status, "message": message}}, status_code=status)
@@ -54,15 +63,14 @@ def create_actors(body: Actors):
             people = []
             for _ in range(getattr(body, role + "s")):
                 user_id = conn.execute(
-                    "INSERT INTO users (role, capacity) VALUES (%s, %s) RETURNING id",
-                    (role, body.rider_capacity)).fetchone()[0]
+                    "INSERT INTO users (role, capacity, lat, lng) VALUES (%s, %s, %s, %s) RETURNING id",
+                    (role, body.rider_capacity, body.near.lat, body.near.lng)).fetchone()[0]
                 person = {"id": user_id, "token": make_token(user_id, role)}
                 if role == "rider":
                     person["capacity"] = body.rider_capacity
                 people.append(person)
             result[role + "s"] = people
     return result
-
 @app.get("/api/me")
 def me(user=Depends(require("customer", "restaurant", "rider", "admin"))):
     return user

@@ -76,6 +76,9 @@ def change_status(order_id: int, body: StatusChange,
             codes = {"ILLEGAL_TRANSITION": 409, "FORBIDDEN": 403, "PAYMENT_REQUIRED": 402}
             raise HTTPException(codes[str(problem)], str(problem))
         conn.execute("UPDATE orders SET status=%s WHERE id=%s", (body.status, order_id))
+        if body.status == "DELIVERED" and order["rider_id"]:
+            conn.execute("UPDATE users SET active_orders = active_orders - 1 WHERE id=%s",
+                         (order["rider_id"],))
         conn.execute("INSERT INTO order_events (order_id, message) VALUES (%s,%s)",
                      (order_id, f"Status changed from {order['status']} to {body.status}"))
         order["status"] = body.status
