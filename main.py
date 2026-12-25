@@ -7,10 +7,12 @@ from starlette.exceptions import HTTPException
 from auth import make_token, require
 from db import connect
 from orders import router as orders_router
+from payments import router as payments_router
 
 app = FastAPI(title="Tomato Live")
 
 app.include_router(orders_router)
+app.include_router(payments_router)
 
 def error(status, message):
     return JSONResponse({"error": {"code": status, "message": message}}, status_code=status)

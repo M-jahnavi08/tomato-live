@@ -68,6 +68,8 @@ def change_status(order_id: int, body: StatusChange,
         order = to_json(row)
         if not is_involved(user, order):
             raise HTTPException(403, "Not your order")
+        if order["status"] == body.status:
+            return order
         try:
             check(order["status"], body.status, user["role"], order["paid"])
         except ValueError as problem:

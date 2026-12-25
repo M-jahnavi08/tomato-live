@@ -5,6 +5,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 SCHEMA = """
+CREATE TABLE IF NOT EXISTS webhook_events (
+    id TEXT PRIMARY KEY,
+    received_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE IF NOT EXISTS users (
     id BIGSERIAL PRIMARY KEY,
     role TEXT NOT NULL CHECK (role IN ('customer','restaurant','rider','admin')),
