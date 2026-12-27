@@ -11,6 +11,7 @@ from payments import router as payments_router
 from contextlib import asynccontextmanager
 import dispatch
 from riders import router as riders_router
+from tracking import router as tracking_router
 
 @asynccontextmanager
 async def lifespan(app):
@@ -22,6 +23,7 @@ app = FastAPI(title="Tomato Live", lifespan=lifespan)
 app.include_router(orders_router)
 app.include_router(payments_router)
 app.include_router(riders_router)
+app.include_router(tracking_router)
 
 def error(status, message):
     return JSONResponse({"error": {"code": status, "message": message}}, status_code=status)

@@ -48,3 +48,7 @@ _, data = call("GET", f"/api/riders/{riders[0]['id']}/offers", token=riders[0]["
 path = f"/api/riders/{riders[0]['id']}/offers/{data['offers'][0]['offer_id']}/accept"
 print("accept:      ", call("POST", path, token=riders[0]["token"]))
 print("accept again:", call("POST", path, token=riders[0]["token"]))
+
+print("RIDER ID:", riders[0]["id"], " RIDER TOKEN:", riders[0]["token"])
+print("TRACK THIS ORDER:", data["offers"][0]["order_id"])
+print("CUSTOMER TOKEN:", cust["token"])
