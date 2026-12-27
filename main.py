@@ -12,6 +12,7 @@ from contextlib import asynccontextmanager
 import dispatch
 from riders import router as riders_router
 from tracking import router as tracking_router
+from support import router as support_router
 
 @asynccontextmanager
 async def lifespan(app):
@@ -24,6 +25,7 @@ app.include_router(orders_router)
 app.include_router(payments_router)
 app.include_router(riders_router)
 app.include_router(tracking_router)
+app.include_router(support_router)
 
 def error(status, message):
     return JSONResponse({"error": {"code": status, "message": message}}, status_code=status)
